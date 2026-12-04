@@ -1,0 +1,101 @@
+name: Bump
+
+# Moves Formula/maple.rb to Maple's newest stable release. Nothing in the Maple repo
+# writes to this tap, so it checks on a schedule; a release whose four bundles are not
+# all published yet (the macOS runners can queue for hours) is picked up on a later run.
+# The bump installs and tests on Linux before it lands on main, then the full CI matrix
+# runs on the new commit.
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to pin (vX.Y.Z). Blank = newest stable release."
+        required: false
+        type: string
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write # start ci.yml on the bump commit
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_SANDBOX_LINUX: 1
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve the release
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          current="v$(sed -nE 's#.*releases/download/v([0-9.]+)/maple-.*#\1#p' Formula/maple.rb | head -1)"
+          if [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          else
+            # The Maple repo also publishes npm package releases; only vX.Y.Z tags are CLI bundles.
+            tag="$(gh api --paginate 'repos/MapleTechLabs/maple/releases?per_page=100' \
+              --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' \
+              | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1)"
+            newest="$(printf '%s\n%s\n' "$current" "$tag" | sort -V | tail -1)"
+            if [ -z "$tag" ] || [ "$tag" = "$current" ] || [ "$newest" = "$current" ]; then
+              echo "::notice::Formula already pins $current (newest release: ${tag:-none})."
+              exit 0
+            fi
+          fi
+          echo "Bumping $current -> $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Rewrite the formula
+        id: rewrite
+        if: steps.resolve.outputs.tag != ''
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          status=0
+          scripts/bump.sh "$TAG" || status=$?
+          if [ "$status" = 3 ]; then
+            echo "::notice::$TAG is missing a bundle; a later run will pick it up."
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          if git diff --quiet -- Formula/maple.rb; then
+            echo "::notice::Formula already pins $TAG."
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: Homebrew/actions/setup-homebrew@main
+        if: steps.rewrite.outputs.changed == 'true'
+
+      - name: Audit, install and test
+        if: steps.rewrite.outputs.changed == 'true'
+        run: |
+          brew audit --formula maple
+          brew install maple
+          brew test maple
+
+      - name: Commit and run CI
+        if: steps.rewrite.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "maple ${TAG#v}" -- Formula/maple.rb
+          git push origin HEAD:main
+          # A push made with this token starts no workflows, so run the matrix explicitly.
+          gh workflow run ci.yml --ref main

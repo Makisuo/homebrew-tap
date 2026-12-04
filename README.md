@@ -27,24 +27,22 @@ together in `libexec` and exposes a wrapper at `bin/maple`.
 
 ## Platform Support
 
-- macOS Apple Silicon: supported
-- Linux x86_64: supported
-- Linux arm64: supported
-- macOS Intel: not available until Maple publishes an
-  `x86_64-apple-darwin` release bundle
+- macOS Apple Silicon and Intel
+- Linux x86_64 and arm64
 
 ## Release Bumps
 
-After Maple publishes a release, update `Formula/maple.rb`:
+The `Bump` workflow checks Maple's releases every two hours and moves
+`Formula/maple.rb` to the newest stable `vX.Y.Z` release once all four platform
+bundles are published. Each bundle's hash must match the release's `.sha256`
+file and carry the build-provenance attestation of Maple's release workflow.
+The bump installs and tests the formula on Linux before it lands on `main`, then
+starts the full CI matrix.
 
-1. Set `version` to the release without the leading `v`.
-2. Update the platform release URLs if the asset names changed.
-3. Replace each `sha256` with the matching `.tar.gz.sha256` value from the
-   GitHub release.
-4. Run:
+To pin a release by hand, run the workflow with a `tag`, or locally:
 
 ```sh
-brew tap Makisuo/tap
+scripts/bump.sh v1.2.3
 brew audit --formula maple
 brew reinstall maple
 brew test maple
