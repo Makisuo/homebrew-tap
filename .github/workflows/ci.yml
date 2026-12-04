@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - macos-14
+          - macos-15
           # Covers the on_intel path, which the formula only started serving at
           # v0.0.22 — upstream published no Intel bundle until macos-15-intel
           # replaced the retired macos-13 label. Scarce runners: this job can
