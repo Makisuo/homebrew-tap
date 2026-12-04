@@ -105,6 +105,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "maple ${TAG#v}" -- Formula/maple.rb
-          git push origin HEAD:main
+          # setup-homebrew drops the checkout's credentials, so name the token here.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
           # A push made with this token starts no workflows, so run the matrix explicitly.
           gh workflow run ci.yml --ref main
