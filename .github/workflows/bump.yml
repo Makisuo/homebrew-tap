@@ -57,6 +57,10 @@ jobs:
           echo "Bumping $current -> $tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+      # Before the rewrite: setup-homebrew resets the tap checkout it links.
+      - uses: Homebrew/actions/setup-homebrew@main
+        if: steps.resolve.outputs.tag != ''
+
       - name: Rewrite the formula
         id: rewrite
         if: steps.resolve.outputs.tag != ''
@@ -77,14 +81,19 @@ jobs:
           fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - uses: Homebrew/actions/setup-homebrew@main
-        if: steps.rewrite.outputs.changed == 'true'
-
       - name: Audit, install and test
         if: steps.rewrite.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: |
+          set -euo pipefail
           brew audit --formula maple
           brew install maple
+          installed="$(brew list --versions maple | awk '{ print $2 }')"
+          if [ "$installed" != "${TAG#v}" ]; then
+            echo "::error::Installed maple $installed, expected ${TAG#v}."
+            exit 1
+          fi
           brew test maple
 
       - name: Commit and run CI
