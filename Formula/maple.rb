@@ -10,25 +10,25 @@ class Maple < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.0/maple-v0.7.0-aarch64-apple-darwin.tar.gz"
-      sha256 "d1c5893f55ef80bfc6b329d061f6f806309f84224de7877fbe1431bc737301c8"
+      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.1/maple-v0.7.1-aarch64-apple-darwin.tar.gz"
+      sha256 "409a97b5ff7c63ac471d8b4a46f33e563e4deb6a52b8a80d35164ac0cbed9ad2"
     end
 
     on_intel do
-      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.0/maple-v0.7.0-x86_64-apple-darwin.tar.gz"
-      sha256 "a0eb8e998c258e1eb933e0882d747be708bb21f5ec6308240f2d1c7091fd172f"
+      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.1/maple-v0.7.1-x86_64-apple-darwin.tar.gz"
+      sha256 "e3227aed5373ef2907313192465dd4cf28b9e13917f553fe2676ac936d801466"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.0/maple-v0.7.0-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "7bb87544f3a2434cbd32253b5a3f5eca2e2586ff5f787c82e1679daac2e8f753"
+      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.1/maple-v0.7.1-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "814df6501aeb01a937e57667df0f14da49a4be2bc51b515baaf72cf62eeff3f5"
     end
 
     on_intel do
-      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.0/maple-v0.7.0-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "3583da69ca22b1b8730c5114ab2bc3191017f2660d84f6a9b43052d42753f4de"
+      url "https://github.com/MapleTechLabs/maple/releases/download/v0.7.1/maple-v0.7.1-x86_64-unknown-linux-gnu.tar.gz"
+      sha256 "cb896f3bf18633dfb760a4e1aa869e1b861229df9ce84fb6985a678f8fccb870"
     end
   end
 
